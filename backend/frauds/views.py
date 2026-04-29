@@ -218,18 +218,41 @@ def infer_counterparty_upi(narration, direction):
     return f"{fallback}{random.randint(1000, 9999)}@external"
 
 
-def ensure_import_account(user, metadata):
-    account = user.bank_accounts.order_by("id").first()
-    if not account:
-        account = BankAccount.objects.create(
-            user=user,
-            bank_name="ICICI",
-            account_type="SAVINGS",
-            balance=Decimal("10000.00"),
-        )
+def infer_statement_account_label(metadata):
+    account_number = str(metadata.get("account_number") or "").strip()
+    if account_number:
+        return f"statement-{account_number[-4:]}@account"
+    return "statement-account@account"
 
+
+def ensure_import_account(user, metadata):
     imported_account_number = str(metadata.get("account_number") or "").strip()
+    account = None
+
     if imported_account_number:
+        matching_account = BankAccount.objects.filter(account_number=imported_account_number).order_by("id").first()
+        if matching_account:
+            if matching_account.user_id == user.id:
+                account = matching_account
+            else:
+                metadata["import_note"] = (
+                    "Statement account number already exists for another profile, so PayGuard kept your current account number."
+                )
+
+    if not account:
+        account = user.bank_accounts.order_by("id").first()
+
+    if not account:
+        create_kwargs = {
+            "user": user,
+            "bank_name": "ICICI",
+            "account_type": "SAVINGS",
+            "balance": Decimal("10000.00"),
+        }
+        if imported_account_number and not BankAccount.objects.filter(account_number=imported_account_number).exists():
+            create_kwargs["account_number"] = imported_account_number
+        account = BankAccount.objects.create(**create_kwargs)
+    elif imported_account_number and not BankAccount.objects.filter(account_number=imported_account_number).exclude(id=account.id).exists():
         account.account_number = imported_account_number
 
     imported_balance = metadata.get("available_balance")
@@ -259,7 +282,8 @@ def process_statement_in_background(df, user_id, fraud_col, metadata):
     """Process imported statement rows in the background."""
     try:
         user = User.objects.get(id=user_id)
-        account, primary_upi = ensure_import_account(user, metadata)
+        account, _primary_upi = ensure_import_account(user, metadata)
+        statement_account_label = infer_statement_account_label(metadata)
         processed = 0
         skipped = 0
 
@@ -296,8 +320,8 @@ def process_statement_in_background(df, user_id, fraud_col, metadata):
                     user=user,
                     txn_id=txn_id,
                     transaction_type="REFUND" if direction == "credit" else "PAYMENT",
-                    sender_upi=counterparty_upi if direction == "credit" else primary_upi,
-                    receiver_upi=primary_upi if direction == "credit" else counterparty_upi,
+                    sender_upi=counterparty_upi if direction == "credit" else statement_account_label,
+                    receiver_upi=statement_account_label if direction == "credit" else counterparty_upi,
                     sender_account=account if direction == "debit" else None,
                     receiver_account=account if direction == "credit" else None,
                     amount=amount,

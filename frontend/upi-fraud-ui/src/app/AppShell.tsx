@@ -40,11 +40,13 @@ type TransactionRecord = {
   id: number | string;
   txn_id?: string;
   timestamp: string;
+  transaction_type?: string;
   sender_upi?: string;
   receiver_upi?: string;
   sender?: string;
   receiver?: string;
   amount: number;
+  description?: string;
   status: "safe" | "fraud" | "suspicious" | "review";
   risk_score: number;
   city?: string;
@@ -141,11 +143,13 @@ function normalizeTransaction(raw: Record<string, unknown>): TransactionRecord {
     id: (raw.id as number | string | undefined) ?? String(raw.txn_id || `txn-${Date.now()}`),
     txn_id: typeof raw.txn_id === "string" ? raw.txn_id : undefined,
     timestamp: typeof raw.timestamp === "string" ? raw.timestamp : new Date().toISOString(),
+    transaction_type: typeof raw.transaction_type === "string" ? raw.transaction_type : undefined,
     sender_upi: typeof raw.sender_upi === "string" ? raw.sender_upi : undefined,
     receiver_upi: typeof raw.receiver_upi === "string" ? raw.receiver_upi : undefined,
     sender: typeof raw.sender === "string" ? raw.sender : undefined,
     receiver: typeof raw.receiver === "string" ? raw.receiver : undefined,
     amount: toNumber(raw.amount),
+    description: typeof raw.description === "string" ? raw.description : undefined,
     status,
     risk_score: toNumber(raw.risk_score),
     city: typeof raw.city === "string" ? raw.city : undefined,
@@ -469,6 +473,7 @@ export default function AppShell() {
 
     const headers = new Headers(init.headers || {});
     headers.set("Authorization", `Bearer ${accessToken}`);
+    headers.set("Accept", "application/json");
     if (!isMultipart) {
       headers.set("Content-Type", "application/json");
     }

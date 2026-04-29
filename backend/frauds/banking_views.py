@@ -80,6 +80,20 @@ def get_user_upi_ids(user):
     return user_upi_ids
 
 
+def serialize_upi_contact(upi_obj):
+    account = upi_obj.bank_account
+    owner = account.user
+    full_name = owner.get_full_name().strip() or owner.username
+    return {
+        "upi_id": upi_obj.upi_id,
+        "full_name": full_name,
+        "username": owner.username,
+        "bank_name": account.bank_name,
+        "account_type": account.account_type,
+        "is_active": account.is_active and upi_obj.is_active,
+    }
+
+
 def ensure_user_banking_setup(user):
     if not user:
         return None
@@ -490,6 +504,27 @@ def get_user_accounts(request):
     return Response({
         "accounts": accounts_data
     }, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def lookup_upi_id(request):
+    """Fetch receiver details for a PayGuard/existing UPI handle before transfer."""
+    upi_id = clean_text(request.query_params.get("upi_id"))
+
+    if not upi_id:
+        return Response({"error": "UPI ID is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        upi_obj = UPIId.objects.select_related("bank_account", "bank_account__user").get(
+            upi_id__iexact=upi_id,
+            is_active=True,
+            bank_account__is_active=True,
+        )
+    except UPIId.DoesNotExist:
+        return Response({"error": "Receiver UPI ID not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    return Response({"receiver": serialize_upi_contact(upi_obj)}, status=status.HTTP_200_OK)
 
 
 @api_view(["POST"])

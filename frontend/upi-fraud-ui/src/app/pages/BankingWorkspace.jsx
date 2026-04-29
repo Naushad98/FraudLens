@@ -24,6 +24,9 @@ export default function BankingWorkspace({ user, apiFetch, onDataChanged }) {
   const [success, setSuccess] = useState("");
   const [transferLoading, setTransferLoading] = useState(false);
   const [addMoneyLoading, setAddMoneyLoading] = useState(false);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [receiverLookup, setReceiverLookup] = useState(null);
+  const [receiverLookupError, setReceiverLookupError] = useState("");
   const [transferData, setTransferData] = useState({
     sender_upi: "",
     receiver_upi: "",
@@ -48,6 +51,41 @@ export default function BankingWorkspace({ user, apiFetch, onDataChanged }) {
     // Initial banking load is intentionally run once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const receiverUpi = transferData.receiver_upi.trim();
+
+    if (!receiverUpi) {
+      setReceiverLookup(null);
+      setReceiverLookupError("");
+      setLookupLoading(false);
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        setLookupLoading(true);
+        setReceiverLookupError("");
+        const payload = await apiFetch(`/upi/lookup/?upi_id=${encodeURIComponent(receiverUpi)}`);
+        setReceiverLookup(payload.receiver || null);
+      } catch (lookupError) {
+        setReceiverLookup(null);
+        const message = lookupError instanceof Error ? lookupError.message : "";
+        if (message === "Receiver UPI ID not found") {
+          setReceiverLookupError("No user was found for this UPI ID.");
+        } else if (message) {
+          setReceiverLookupError(message);
+          setError(message);
+        }
+      } finally {
+        setLookupLoading(false);
+      }
+    }, 450);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [apiFetch, transferData.receiver_upi]);
 
   async function loadBankingData() {
     try {
@@ -92,6 +130,11 @@ export default function BankingWorkspace({ user, apiFetch, onDataChanged }) {
       return;
     }
 
+    if (!receiverLookup || !receiverLookup.upi_id) {
+      setError("Enter a valid receiver UPI ID to fetch the receiver details first.");
+      return;
+    }
+
     try {
       setTransferLoading(true);
       setError("");
@@ -108,6 +151,8 @@ export default function BankingWorkspace({ user, apiFetch, onDataChanged }) {
         amount: "",
         description: "",
       }));
+      setReceiverLookup(null);
+      setReceiverLookupError("");
       await loadBankingData();
       onDataChanged?.();
     } catch (transferError) {
@@ -305,8 +350,38 @@ export default function BankingWorkspace({ user, apiFetch, onDataChanged }) {
               type="text"
               placeholder="receiver@PayGuard"
               value={transferData.receiver_upi}
-              onChange={(event) => setTransferData((current) => ({ ...current, receiver_upi: event.target.value }))}
+              onChange={(event) => {
+                setError("");
+                setSuccess("");
+                setReceiverLookup(null);
+                setReceiverLookupError("");
+                setTransferData((current) => ({ ...current, receiver_upi: event.target.value }));
+              }}
             />
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] px-4 py-4">
+              <p className="small-caps text-[var(--muted-foreground)]">Receiver Details</p>
+              {lookupLoading ? (
+                <p className="mt-2 text-sm text-[var(--muted-foreground)]">Fetching receiver details...</p>
+              ) : receiverLookup ? (
+                <div className="mt-3 space-y-2 text-sm text-[var(--foreground)]">
+                  <p>
+                    <span className="text-[var(--muted-foreground)]">Name:</span> {receiverLookup.full_name}
+                  </p>
+                  <p>
+                    <span className="text-[var(--muted-foreground)]">UPI:</span> {receiverLookup.upi_id}
+                  </p>
+                  <p>
+                    <span className="text-[var(--muted-foreground)]">Bank:</span> {receiverLookup.bank_name}
+                  </p>
+                </div>
+              ) : receiverLookupError ? (
+                <p className="mt-2 text-sm text-[var(--danger)]">{receiverLookupError}</p>
+              ) : (
+                <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+                  Enter the receiver UPI ID and we will fetch the receiver profile before payment.
+                </p>
+              )}
+            </div>
             <input
               className="input-field w-full px-4 py-3 text-sm"
               type="number"

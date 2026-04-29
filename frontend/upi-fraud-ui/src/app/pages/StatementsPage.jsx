@@ -18,7 +18,7 @@ function formatDate(dateStr) {
   });
 }
 
-export default function StatementsPage({ transactions, user, apiFetch, getAccessToken, onDownloadFraud, onImported }) {
+export default function StatementsPage({ transactions, user, getAccessToken, onDownloadFraud, onImported }) {
   const uploadedStatementRows = transactions
     .filter((txn) => String(txn.txn_id || txn.id).startsWith("STMT"))
     .slice(0, 20);
@@ -30,8 +30,27 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
   const [importFeedback, setImportFeedback] = useState("");
   const [importError, setImportError] = useState("");
   const [activeList, setActiveList] = useState("uploaded");
+  const [statementMeta, setStatementMeta] = useState(null);
+
+  function getStatementDirection(txn) {
+    if (txn.transaction_type === "REFUND") return "Credit";
+    if (txn.transaction_type === "PAYMENT") return "Debit";
+    return "Entry";
+  }
+
+  function getStatementParty(txn, role) {
+    const direction = getStatementDirection(txn);
+    if (direction === "Credit") {
+      return role === "sender" ? (txn.sender_upi || "Counterparty") : "Statement Account";
+    }
+    if (direction === "Debit") {
+      return role === "sender" ? "Statement Account" : (txn.receiver_upi || "Counterparty");
+    }
+    return role === "sender" ? (txn.sender_upi || "Statement Entry") : (txn.receiver_upi || "Statement Entry");
+  }
 
   async function readUploadResponse(response) {
+    const contentType = response.headers.get("content-type") || "";
     const responseText = await response.text();
     let payload = {};
 
@@ -47,10 +66,20 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
       }
 
       if (responseText.trim().startsWith("<!DOCTYPE") || responseText.trim().startsWith("<html")) {
-        throw new Error("The backend returned an HTML error page.");
+        throw new Error(`The backend returned an HTML error page. [${response.status} ${contentType || "unknown"}]`);
       }
 
-      throw new Error("Statement import failed.");
+      const snippet = responseText.trim().slice(0, 180);
+      throw new Error(
+        `Statement import failed. [${response.status} ${contentType || "unknown"}]${snippet ? ` ${snippet}` : ""}`,
+      );
+    }
+
+    if (!contentType.toLowerCase().includes("application/json")) {
+      if (responseText.trim().startsWith("<!DOCTYPE") || responseText.trim().startsWith("<html")) {
+        throw new Error(`The backend returned an HTML error page. [${response.status} ${contentType || "unknown"}]`);
+      }
+      throw new Error(`Unexpected response type from backend. [${response.status} ${contentType || "unknown"}]`);
     }
 
     return payload;
@@ -60,6 +89,20 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
     const formData = new FormData();
     formData.append("file", file);
     return formData;
+  }
+
+  async function postStatementFile(token, file) {
+    const response = await fetch(`${API_BASE}/statement-upload/?t=${Date.now()}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      body: buildStatementFormData(file),
+    });
+
+    return readUploadResponse(response);
   }
 
   async function handleDownloadStatement() {
@@ -100,48 +143,23 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
       setUploadBusy(true);
       setImportError("");
       setImportFeedback("");
-      let payload;
-
-      try {
-        payload = await apiFetch(
-          "/statement-upload/",
-          {
-            method: "POST",
-            body: buildStatementFormData(selectedFile),
-          },
-          true,
-        );
-      } catch (firstError) {
-        const firstMessage = firstError instanceof Error ? firstError.message : "Statement import failed.";
-        if (!firstMessage.includes("HTML error page")) {
-          throw firstError;
-        }
-
-        const freshToken = await getAccessToken();
-        const retryResponse = await fetch(`${API_BASE}/statement-upload/`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${freshToken}`,
-          },
-          body: buildStatementFormData(selectedFile),
-        });
-        payload = await readUploadResponse(retryResponse);
-      }
+      const freshToken = await getAccessToken();
+      const payload = await postStatementFile(freshToken, selectedFile);
 
       setImportFeedback(
         `${payload.message} Detected account ${payload.detected_account_number || "not available"} with balance ${payload.detected_balance || "0"}.`,
       );
+      setStatementMeta({
+        customerName: payload.detected_customer_name || "",
+        accountNumber: payload.detected_account_number || "",
+        balance: payload.detected_balance || "0",
+        sourceType: payload.source_type || "Statement",
+      });
       setSelectedFile(null);
       onImported?.();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Statement import failed.";
-      if (message.includes("HTML error page")) {
-        setImportError(
-          "This statement format is supported, including files with name and account details at the top. Upload was retried automatically, but the running backend still returned an HTML page.",
-        );
-      } else {
-        setImportError(message);
-      }
+      setImportError(message);
     } finally {
       setUploadBusy(false);
     }
@@ -266,8 +284,19 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
                   <div key={txn.txn_id || txn.id} className="rounded-2xl border border-[var(--border)] bg-[var(--muted)]/55 p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-[var(--foreground)]">
-                          {txn.sender_upi || "PayGuard"} to {txn.receiver_upi || user?.username}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+                            {getStatementDirection(txn)}
+                          </span>
+                          <span className="text-xs font-mono text-[var(--muted-foreground)]">
+                            {txn.txn_id || txn.id}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-sm font-semibold text-[var(--foreground)]">
+                          {txn.description || "Imported bank statement entry"}
+                        </p>
+                        <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                          {getStatementParty(txn, "sender")} to {getStatementParty(txn, "receiver")}
                         </p>
                         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{formatDate(txn.timestamp)}</p>
                       </div>
@@ -310,15 +339,17 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
 
         <section className="space-y-6">
           <div className="rounded-[28px] border border-[var(--border)] bg-[var(--card)] p-7 shadow-soft">
-            <p className="small-caps text-[var(--muted-foreground)]">Statement Owner</p>
+            <p className="small-caps text-[var(--muted-foreground)]">Imported Statement</p>
             <h3 className="mt-3 text-2xl font-semibold text-[var(--foreground)]" style={{ fontFamily: "var(--font-serif)" }}>
-              {user?.full_name || user?.username || "PayGuard User"}
+              {statementMeta?.customerName || "Original bank statement"}
             </h3>
-            <p className="mt-2 text-sm text-[var(--muted-foreground)]">{user?.email || "No email found"}</p>
-            {user?.username ? (
+            <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+              {statementMeta?.sourceType ? `${statementMeta.sourceType} file detected` : "Uploaded file details will appear here after import."}
+            </p>
+            {statementMeta?.accountNumber ? (
               <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--muted)] px-4 py-4">
-                <p className="small-caps text-[var(--muted-foreground)]">Primary UPI</p>
-                <p className="mt-2 font-mono text-sm text-[var(--foreground)]">{`${user.username}@PayGuard`}</p>
+                <p className="small-caps text-[var(--muted-foreground)]">Statement Account Number</p>
+                <p className="mt-2 font-mono text-sm text-[var(--foreground)]">{statementMeta.accountNumber}</p>
               </div>
             ) : null}
 
@@ -330,18 +361,18 @@ export default function StatementsPage({ transactions, user, apiFetch, getAccess
                 </p>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] px-4 py-4">
-                <p className="small-caps text-[var(--muted-foreground)]">App Transactions</p>
+                <p className="small-caps text-[var(--muted-foreground)]">Detected Balance</p>
                 <p className="mt-2 text-2xl font-semibold text-[var(--foreground)]" style={{ fontFamily: "var(--font-serif)" }}>
-                  {appTransactions.length}
+                  {statementMeta?.balance ? formatAmount(statementMeta.balance) : "Rs 0.00"}
                 </p>
               </div>
             </div>
 
             <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--muted)] px-4 py-4">
-              <p className="small-caps text-[var(--muted-foreground)]">Navigation Tip</p>
+              <p className="small-caps text-[var(--muted-foreground)]">View Mode</p>
               <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
-                Use the sidebar buttons to open Overview, Banking, Statements, or Analysis. In Statements,
-                use the two buttons above to switch between uploaded CSV rows and PayGuard app transactions.
+                Uploaded CSV rows are shown as original statement entries. They do not depend on the logged-in username,
+                and they stay separate from PayGuard app transactions.
               </p>
             </div>
           </div>

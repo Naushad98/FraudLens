@@ -24,6 +24,7 @@ urlpatterns = [
     path("auth/login/verify/",          banking_views.verify_login_otp,     name="login-verify"),
     path("accounts/",                   banking_views.get_user_accounts,    name="user-accounts"),
     path("accounts/add-money/",         banking_views.add_money,            name="add-money"),
+    path("upi/lookup/",                 banking_views.lookup_upi_id,        name="lookup-upi"),
     path("transfer/",                   banking_views.transfer_money,       name="transfer-money"),
     path("history/",                    banking_views.get_transaction_history, name="transaction-history"),
     path("history/download/",           banking_views.download_statement,   name="transaction-statement"),
