@@ -1,0 +1,271 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: #f7f4ef;
+    --foreground: #18120d;
+    --card: #fffdf8;
+    --card-foreground: #18120d;
+    --popover: #fffdf8;
+    --popover-foreground: #18120d;
+    --primary: #9a3412;
+    --primary-foreground: #ffffff;
+    --secondary: #efe7dd;
+    --secondary-foreground: #18120d;
+    --muted: #f2ebe1;
+    --muted-foreground: #6c5f53;
+    --accent: #ea580c;
+    --accent-secondary: #c2410c;
+    --accent-foreground: #ffffff;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --border: rgba(101, 85, 67, 0.16);
+    --input: #dfd3c5;
+    --ring: rgba(234, 88, 12, 0.22);
+    --radius: 24px;
+    --success: #15803d;
+    --success-muted: rgba(34, 197, 94, 0.12);
+    --warning: #c2410c;
+    --warning-muted: rgba(249, 115, 22, 0.12);
+    --danger: #dc2626;
+    --danger-muted: rgba(239, 68, 68, 0.12);
+    --font-sans: "Manrope", "Segoe UI", sans-serif;
+    --font-serif: "Fraunces", Georgia, serif;
+    --surface-shadow: 0 24px 70px -40px rgba(41, 25, 10, 0.18);
+    --surface-shadow-strong: 0 32px 90px -44px rgba(154, 52, 18, 0.24);
+    --hero-spot-a: rgba(234, 88, 12, 0.08);
+    --hero-spot-b: rgba(120, 53, 15, 0.12);
+    --hero-spot-c: rgba(251, 146, 60, 0.06);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --background: #050505;
+    --foreground: #f5efe8;
+    --card: #111111;
+    --card-foreground: #f5efe8;
+    --popover: #111111;
+    --popover-foreground: #f5efe8;
+    --primary: #ea580c;
+    --primary-foreground: #ffffff;
+    --secondary: #171717;
+    --secondary-foreground: #f5efe8;
+    --muted: #1b1b1b;
+    --muted-foreground: #a79b90;
+    --accent: #f97316;
+    --accent-secondary: #c2410c;
+    --accent-foreground: #050505;
+    --destructive: #fb7185;
+    --destructive-foreground: #050505;
+    --border: rgba(255, 255, 255, 0.08);
+    --input: #232323;
+    --ring: rgba(249, 115, 22, 0.24);
+    --success: #4ade80;
+    --success-muted: rgba(74, 222, 128, 0.12);
+    --warning: #f59e0b;
+    --warning-muted: rgba(245, 158, 11, 0.14);
+    --danger: #fb7185;
+    --danger-muted: rgba(251, 113, 133, 0.14);
+    --surface-shadow: 0 30px 96px -44px rgba(0, 0, 0, 0.9);
+    --surface-shadow-strong: 0 34px 110px -48px rgba(249, 115, 22, 0.16);
+    --hero-spot-a: transparent;
+    --hero-spot-b: transparent;
+    --hero-spot-c: transparent;
+  }
+}
+
+@layer base {
+  html {
+    min-height: 100%;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% 12%, var(--hero-spot-a), transparent 26%),
+      radial-gradient(circle at 85% 0%, var(--hero-spot-b), transparent 22%),
+      linear-gradient(180deg, color-mix(in srgb, var(--background) 96%, #000 4%), var(--background));
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    transition:
+      background-color 220ms ease,
+      color 220ms ease,
+      border-color 220ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+}
+
+@layer components {
+  .app-atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 16% 18%, var(--hero-spot-a), transparent 34%),
+      radial-gradient(circle at 82% 14%, var(--hero-spot-b), transparent 32%),
+      radial-gradient(circle at 78% 76%, var(--hero-spot-c), transparent 28%);
+  }
+
+  [data-theme="dark"] body {
+    background: #050505;
+  }
+
+  [data-theme="dark"] .app-atmosphere {
+    background: none;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .section-label > span:not(.section-label-text) {
+    height: 1px;
+    width: 2.75rem;
+    background: linear-gradient(90deg, transparent, var(--accent));
+    opacity: 0.7;
+  }
+
+  .section-label-text {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .small-caps {
+    font-size: 0.67rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .rule-line {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+  }
+
+  .input-field {
+    background: color-mix(in srgb, var(--muted) 76%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    color: var(--foreground);
+    outline: none;
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .input-field:focus {
+    border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+    background: var(--card);
+  }
+}
+
+@layer utilities {
+  .shadow-soft {
+    box-shadow: var(--surface-shadow);
+  }
+
+  .shadow-hover {
+    box-shadow: var(--surface-shadow-strong);
+  }
+
+  .card {
+    background-color: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--surface-shadow);
+    padding: 2rem;
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+  }
+
+  .glass-panel {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, transparent), color-mix(in srgb, var(--card) 82%, transparent));
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-shadow);
+    backdrop-filter: blur(18px);
+  }
+
+  .risk-bar {
+    transition: width 380ms ease, background-color 220ms ease;
+  }
+
+  .live-pulse {
+    animation: livePulse 1.8s ease-out infinite;
+  }
+
+  .animate-fade-in {
+    animation: fadeInUp 280ms ease-out;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes livePulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
