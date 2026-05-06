@@ -37,6 +37,12 @@ function saveSession(data) {
   localStorage.setItem("primary_upi", data.primary_upi || "");
 }
 
+const authFieldClass =
+  "w-full rounded-md border border-[var(--border)] bg-[color:var(--muted)]/30 px-4 py-3 text-sm text-[var(--foreground)] outline-none transition-all focus:border-[var(--accent)]/50 focus:bg-[var(--card)]";
+
+const compactAuthFieldClass =
+  "w-full rounded-md border border-[var(--border)] bg-[color:var(--muted)]/30 px-3 py-2.5 text-sm text-[var(--foreground)] outline-none transition-all focus:border-[var(--accent)]/50 focus:bg-[var(--card)]";
+
 export default function AuthOtpPage({ onLoginSuccess }) {
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
@@ -232,7 +238,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
             onClick={() => switchMode("login")}
             className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all ${
               mode === "login"
-                ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
+                ? "border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] shadow-sm"
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
             }`}
           >
@@ -242,7 +248,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
             onClick={() => switchMode("register")}
             className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all ${
               mode === "register"
-                ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
+                ? "border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] shadow-sm"
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
             }`}
           >
@@ -282,7 +288,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
               <div>
                 <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">OTP Code</label>
                 <input
-                  className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-4 py-3 text-[var(--foreground)] text-sm tracking-[0.3em] outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                  className={`${authFieldClass} tracking-[0.3em]`}
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
@@ -323,7 +329,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
               <div>
                 <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Username or Email</label>
                 <input
-                  className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-4 py-3 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                  className={authFieldClass}
                   type="text"
                   placeholder="Enter username or Gmail/email"
                   value={loginData.username}
@@ -335,7 +341,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
               <div>
                 <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Password</label>
                 <input
-                  className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-4 py-3 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                  className={authFieldClass}
                   type="password"
                   placeholder="Enter password"
                   value={loginData.password}
@@ -358,7 +364,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
                 <div>
                   <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Username</label>
                   <input
-                    className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-3 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                    className={compactAuthFieldClass}
                     type="text"
                     placeholder="username"
                     value={registerData.username}
@@ -368,7 +374,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
                 <div>
                   <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Full Name</label>
                   <input
-                    className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-3 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                    className={compactAuthFieldClass}
                     type="text"
                     placeholder="John Doe"
                     value={registerData.full_name}
@@ -380,7 +386,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
               <div>
                 <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Email</label>
                 <input
-                  className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-4 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                  className={compactAuthFieldClass}
                   type="email"
                   placeholder="name@gmail.com"
                   value={registerData.email}
@@ -391,7 +397,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
               <div>
                 <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Phone Number</label>
                 <input
-                  className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-4 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                  className={compactAuthFieldClass}
                   type="tel"
                   placeholder="+91 9876543210"
                   value={registerData.phone_number}
@@ -403,7 +409,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
                 <div>
                   <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">City</label>
                   <input
-                    className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-3 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                    className={compactAuthFieldClass}
                     type="text"
                     placeholder="Mumbai"
                     value={registerData.city}
@@ -413,7 +419,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
                 <div>
                   <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Bank</label>
                   <select
-                    className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-3 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                    className={compactAuthFieldClass}
                     value={registerData.preferred_bank}
                     onChange={(e) => setRegisterData({ ...registerData, preferred_bank: e.target.value })}
                   >
@@ -431,7 +437,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
                 <div>
                   <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Password</label>
                   <input
-                    className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-3 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                    className={compactAuthFieldClass}
                     type="password"
                     placeholder="******"
                     value={registerData.password}
@@ -441,7 +447,7 @@ export default function AuthOtpPage({ onLoginSuccess }) {
                 <div>
                   <label className="text-xs text-[var(--muted-foreground)] font-semibold mb-2 block">Confirm</label>
                   <input
-                    className="w-full bg-[var(--muted)]/30 border border-[var(--border)] rounded-md px-3 py-2.5 text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]/50 focus:bg-white transition-all"
+                    className={compactAuthFieldClass}
                     type="password"
                     placeholder="******"
                     value={registerData.confirmPassword}

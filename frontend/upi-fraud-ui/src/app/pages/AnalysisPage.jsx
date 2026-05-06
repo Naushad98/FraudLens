@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import RiskBadge from "../components/RiskBadge";
 import RiskScore from "../components/RiskScore";
 import {
@@ -85,6 +85,7 @@ export default function AnalysisPage({ transactions, stats }) {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("time");
   const [selected, setSelected] = useState(null);
+  const selectedPanelRef = useRef(null);
 
   const filtered = useMemo(() => {
     let list = [...transactions];
@@ -129,6 +130,15 @@ export default function AnalysisPage({ transactions, stats }) {
   const selectedStatus = selectedTxn
     ? selectedTxn.status || (selectedTxn.is_fraud ? "fraud" : "safe")
     : null;
+
+  useEffect(() => {
+    if (selectedTxn && selectedPanelRef.current) {
+      selectedPanelRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedTxn]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-10 p-8 animate-fade-in">
@@ -237,7 +247,10 @@ export default function AnalysisPage({ transactions, stats }) {
 
       <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-sm">
         {selectedTxn ? (
-          <div className="border-b border-[var(--border)] bg-[var(--muted)] px-6 py-6 animate-fade-in">
+          <div
+            ref={selectedPanelRef}
+            className="border-b border-[var(--border)] bg-[var(--muted)] px-6 py-6 animate-fade-in"
+          >
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <p className="small-caps mb-2 text-[var(--muted-foreground)]">Selected Transaction</p>

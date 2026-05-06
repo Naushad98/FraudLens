@@ -661,9 +661,19 @@ export default function AppShell() {
         <div className="fixed right-6 top-6 z-50">
           <button
             onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
-            className="glass-panel rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--foreground)]"
+            className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[color:var(--card)]/92 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--foreground)] shadow-[0_18px_50px_-30px_rgba(0,0,0,0.65)] backdrop-blur transition-colors hover:bg-[var(--muted)]"
           >
-            {theme === "light" ? "Dark mode" : "Light mode"}
+            {theme === "dark" ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 3a6.75 6.75 0 1 0 9 9A9 9 0 1 1 12 3Z" />
+              </svg>
+            )}
+            {theme === "light" ? "Dark Theme" : "Light Theme"}
           </button>
         </div>
         <AuthPage onLoginSuccess={handleLoginSuccess} />
